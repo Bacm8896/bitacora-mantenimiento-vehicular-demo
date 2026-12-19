@@ -1,0 +1,29 @@
+# Datos personales y documentos firmados: nunca al repositorio
+/referencias/
+/datos/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+/salidas/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+
+# Office
+~$*
+/.streamlit/secrets.toml
+/paquetes/
+
+# Contraseñas locales (copiar .env.ejemplo)
+/.env
+
+# Servidor (F9): contraseñas, certificados y copias de cada instalación
+/servidor/.env
+/servidor/certificados/
+/servidor/respaldos/

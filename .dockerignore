@@ -1,0 +1,17 @@
+.git
+.venv
+**/__pycache__
+*.pyc
+.pytest_cache
+.hypothesis
+.env
+datos
+referencias
+salidas
+paquetes
+*.db
+*.db-*
+tests
+servidor/.env
+servidor/certificados
+servidor/respaldos

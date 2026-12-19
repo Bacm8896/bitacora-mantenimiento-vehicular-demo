@@ -1,0 +1,85 @@
+# Pruebas automáticas (F10): en cada solicitud de unión (pull request) y en cada cambio que llega a main.
+# Corre todo con datos ficticios: nada de /datos, /referencias ni contraseñas reales.
+# Las contraseñas de abajo son solo de la base desechable de la prueba, que se borra al terminar.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite:
+    name: Pruebas con SQLite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  mariadb:
+    name: Pruebas con MariaDB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: bitacora_pruebas
+          MARIADB_USER: bitacora
+          MARIADB_PASSWORD: solo-para-pruebas
+          MARIADB_ROOT_PASSWORD: solo-para-pruebas-root
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+        ports:
+          - 3306:3306
+    env:
+      BITACORA_PRUEBAS_DB_URL: mariadb+pymysql://bitacora:solo-para-pruebas@127.0.0.1:3306/bitacora_pruebas
+      BITACORA_PRUEBAS_DB_URL2: mariadb+pymysql://bitacora:solo-para-pruebas@127.0.0.1:3306/bitacora_pruebas2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Segunda base de pruebas
+        run: |
+          mysql -h 127.0.0.1 -u root -psolo-para-pruebas-root -e "
+            CREATE DATABASE IF NOT EXISTS bitacora_pruebas2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+            GRANT ALL PRIVILEGES ON bitacora_pruebas2.* TO 'bitacora'@'%';"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  dependencias:
+    name: Fallas conocidas en dependencias (pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install pip-audit
+      - run: pip-audit -r requirements.txt --progress-spinner off

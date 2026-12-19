@@ -1,0 +1,28 @@
+# MariaDB para desarrollo y pruebas en la computadora (no es la instalación del servidor: esa es servidor/).
+#   1. Copie .env.ejemplo como .env y cambie las dos contraseñas (.env no va al repositorio).
+#   2. docker compose -f docker-compose.dev.yml up -d
+# Queda en 127.0.0.1:3306 (solo esta computadora) con la base «bitacora» y dos bases vacías para las pruebas.
+# Ver docs/base-de-datos.md.
+services:
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: bitacora
+      MARIADB_USER: bitacora
+      MARIADB_PASSWORD: ${BITACORA_DB_CLAVE:?Falta BITACORA_DB_CLAVE en .env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_CLAVE_ROOT:?Falta MARIADB_CLAVE_ROOT en .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mariadb-dev:/var/lib/mysql
+      - ./herramientas/mariadb-pruebas.sql:/docker-entrypoint-initdb.d/10-pruebas.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mariadb-dev:

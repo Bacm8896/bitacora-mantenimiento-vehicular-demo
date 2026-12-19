@@ -1,0 +1,4 @@
+# Desarrollo y pruebas
+-r requirements.txt
+pytest==9.2.0
+hypothesis==6.170.34

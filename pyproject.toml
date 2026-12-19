@@ -1,0 +1,14 @@
+[project]
+name = "bitacora-vehicular"
+version = "1.0.0"
+description = "Bitácora de mantenimiento y uso del vehículo institucional, offline"
+requires-python = ">=3.11"
+authors = [{ name = "Byron Andrés Carvajal Mosquera" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore:(tagMap|typeMap) is deprecated:DeprecationWarning"]   # ldap3 con pyasn1 reciente
+markers = [
+    "solo_sqlite: prueba propia del archivo SQLite (se omite al correr contra MariaDB)",
+]

@@ -1,0 +1,109 @@
+# Servidor de la bitácora en Linux (F9). Se instala con ./instalar.sh; ver docs/instalacion-linux.md.
+# Tres servicios y la copia diaria:
+#   web      nginx con HTTPS en el puerto 8641 (el único que se abre en el servidor)
+#   app      la bitácora (Streamlit), con ingreso por correo institucional
+#   mariadb  la base; sin puertos hacia afuera, solo la ven la app y la copia diaria
+#   respaldo copias cifradas todos los días en ./respaldos
+name: bitacora
+
+x-endurecido: &endurecido
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+
+x-app-entorno: &app-entorno
+  TZ: America/Guayaquil
+  BITACORA_DB_URL: mariadb+pymysql://bitacora@mariadb:3306/bitacora
+  BITACORA_DB_CLAVE: ${BITACORA_DB_CLAVE:?Falta BITACORA_DB_CLAVE en servidor/.env}
+  BITACORA_ARCHIVOS: /app/datos/archivos
+  BITACORA_SALIDAS: /app/datos/salidas
+
+services:
+  mariadb:
+    <<: *endurecido
+    image: mariadb:11.4
+    environment:
+      TZ: America/Guayaquil
+      MARIADB_DATABASE: bitacora
+      MARIADB_USER: bitacora
+      MARIADB_PASSWORD: ${BITACORA_DB_CLAVE:?Falta BITACORA_DB_CLAVE en servidor/.env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_CLAVE_ROOT:?Falta MARIADB_CLAVE_ROOT en servidor/.env}
+      MARIADB_AUTO_UPGRADE: "1"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--skip-name-resolve"]
+    volumes:
+      - mariadb-datos:/var/lib/mysql
+    networks: [interna]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  app:
+    <<: *endurecido
+    build: {context: .., dockerfile: Dockerfile}
+    image: bitacora-vehicular:local
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: ["/tmp:size=512m"]
+    environment:
+      <<: *app-entorno
+      BITACORA_INGRESO: directorio          # en el servidor siempre se entra con correo y contraseña
+      BITACORA_PROXY: "1"                   # la IP de cada computadora llega de nginx (X-Real-IP)
+      BITACORA_ADMIN_INICIAL: ${BITACORA_ADMIN_INICIAL:-}
+      BITACORA_LDAP_URL: ${BITACORA_LDAP_URL:-}
+      BITACORA_LDAP_STARTTLS: ${BITACORA_LDAP_STARTTLS:-}
+      BITACORA_LDAP_CA: ${BITACORA_LDAP_CA:-}
+      BITACORA_LDAP_DOMINIOS: ${BITACORA_LDAP_DOMINIOS:-}
+      BITACORA_LDAP_BASE: ${BITACORA_LDAP_BASE:-}
+      BITACORA_LDAP_CUENTA: ${BITACORA_LDAP_CUENTA:-}
+      BITACORA_LDAP_CLAVE_CUENTA: ${BITACORA_LDAP_CLAVE_CUENTA:-}
+    volumes:
+      - app-datos:/app/datos
+      - ./certificados:/certificados:ro
+    networks: [interna, salida]             # «salida»: para llegar al directorio activo
+    depends_on:
+      mariadb: {condition: service_healthy}
+
+  web:
+    <<: *endurecido
+    image: nginx:stable-alpine
+    ports:
+      - "${BITACORA_PUERTO:-8641}:8641"
+    volumes:
+      - ./nginx/bitacora.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certificados/servidor.crt:/etc/nginx/certificados/servidor.crt:ro
+      - ./certificados/servidor.key:/etc/nginx/certificados/servidor.key:ro
+    networks: [salida]
+    depends_on:
+      app: {condition: service_healthy}
+
+  respaldo:
+    <<: *endurecido
+    image: bitacora-vehicular:local
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: ["/tmp:size=256m"]
+    command: ["respaldo-diario"]
+    healthcheck: {disable: true}
+    environment:
+      <<: *app-entorno
+      BITACORA_RESPALDO_CLAVE: ${BITACORA_RESPALDO_CLAVE:?Falta BITACORA_RESPALDO_CLAVE en servidor/.env}
+      BITACORA_RESPALDO_DIAS: ${BITACORA_RESPALDO_DIAS:-30}
+      BITACORA_RESPALDO_HORA: ${BITACORA_RESPALDO_HORA:-02:00}
+    volumes:
+      - ./respaldos:/respaldos
+    networks: [interna]
+    depends_on:
+      app: {condition: service_healthy}     # la app deja el esquema al día antes de la primera copia
+
+volumes:
+  mariadb-datos:
+  app-datos:
+
+networks:
+  interna:
+    internal: true                          # sin salida a la red: solo entre la app, la base y la copia
+  salida:

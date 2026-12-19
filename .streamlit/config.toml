@@ -1,0 +1,16 @@
+# Privacidad (LOPDP): la app solo es accesible desde esta computadora y no envía nada a internet.
+[server]
+address = "localhost"
+headless = true
+port = 8641
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+serverAddress = "localhost"
+
+[client]
+toolbarMode = "minimal"
+
+[global]
+showWarningOnDirectExecution = false

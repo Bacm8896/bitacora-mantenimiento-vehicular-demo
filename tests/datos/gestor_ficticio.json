@@ -1,0 +1,122 @@
+{
+  "formato": "bitacora-mantenimiento/1",
+  "generado": "2026-12-15T10:00:00-05:00",
+  "contrato": {
+    "codigo": "PRUEBA-001-2026",
+    "proveedor": "PROVEEDOR DEMO",
+    "km_desde": 45000,
+    "km_hasta": 55000,
+    "fecha_fin": "2027-12-31",
+    "garantias": [
+      {
+        "cubre": [
+          "repuesto"
+        ],
+        "tipo": "Técnica",
+        "meses": 12
+      }
+    ]
+  },
+  "mantenimientos": [
+    {
+      "origen": {
+        "sistema": "gestor-pagos",
+        "pago_id": 1,
+        "contrato": "PRUEBA-001-2026"
+      },
+      "vehiculo": {
+        "placa": "XXX-0000"
+      },
+      "mantenimiento": {
+        "nombre": "Mantenimiento 45.000 km",
+        "km_programado": 45000,
+        "km_ingreso": 47900,
+        "fecha_ejecucion": "2026-11-20",
+        "taller": "Taller Demo",
+        "orden_trabajo": "",
+        "items": [
+          {
+            "descripcion": "CHEQUEO",
+            "categoria": "mano_obra",
+            "correctivo": false,
+            "partida": "530405",
+            "cantidad": "1",
+            "valor_c": 2000
+          },
+          {
+            "descripcion": "FILTRO A",
+            "categoria": "repuesto",
+            "correctivo": false,
+            "partida": "530813",
+            "cantidad": "1",
+            "valor_c": 1500
+          },
+          {
+            "descripcion": "FILTRO B",
+            "categoria": "repuesto",
+            "correctivo": false,
+            "partida": "530813",
+            "cantidad": "1",
+            "valor_c": 3000
+          },
+          {
+            "descripcion": "ARANDELA",
+            "categoria": "repuesto",
+            "correctivo": false,
+            "partida": "530813",
+            "cantidad": "1",
+            "valor_c": 800
+          },
+          {
+            "descripcion": "ACEITE",
+            "categoria": "lubricante",
+            "correctivo": false,
+            "partida": "530803",
+            "cantidad": "6",
+            "valor_c": 4500
+          }
+        ],
+        "total_con_iva_c": 13570,
+        "observacion": ""
+      },
+      "garantias": [
+        {
+          "cubre": [
+            "repuesto"
+          ],
+          "tipo": "Técnica",
+          "meses": 12,
+          "desde": "2026-11-20"
+        }
+      ],
+      "respaldos": {
+        "nro_informe": "INF-PRUEBA-2026-0001",
+        "nro_acta": "REG-PRUEBA-2026-0001",
+        "nro_acta_definitiva": "",
+        "fecha_acta": "2026-12-01",
+        "nro_memorando": "",
+        "fecha_memorando": null,
+        "cur": "",
+        "fecha_pago": null,
+        "facturas": [
+          {
+            "numero": "001-001-000000001",
+            "fecha": null,
+            "total_c": 2300
+          },
+          {
+            "numero": "001-001-000000002",
+            "fecha": null,
+            "total_c": 5175
+          },
+          {
+            "numero": "001-001-000000003",
+            "fecha": null,
+            "total_c": 6095
+          }
+        ]
+      },
+      "estado_pago": "facturado"
+    }
+  ]
+}
